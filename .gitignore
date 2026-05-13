@@ -1,0 +1,12 @@
+# Runtime data file (contains employee personal information)
+employees.json
+
+# macOS system files
+.DS_Store
+
+# Python cache
+__pycache__/
+*.pyc
+
+# VS Code workspace settings
+.vscode/
