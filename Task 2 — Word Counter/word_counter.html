@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Frequency Counter</title>
+<style>
+  /* ===== Apple.com design system ===== */
+  :root {
+    --apple-bg: #fbfbfd;
+    --apple-surface: #ffffff;
+    --apple-text: #1d1d1f;
+    --apple-text-secondary: #6e6e73;
+    --apple-text-tertiary: #86868b;
+    --apple-divider: #d2d2d7;
+    --apple-divider-light: #e8e8ed;
+    --apple-blue: #0071e3;
+    --apple-blue-hover: #0077ed;
+    --apple-blue-pressed: #006edb;
+    --apple-green: #008009;
+    --apple-fill-secondary: #f5f5f7;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 22px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--apple-bg);
+    color: var(--apple-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.47059;
+    letter-spacing: -0.022em;
+  }
+
+  /* ===== Top navigation ===== */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(251, 251, 253, 0.8);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--apple-divider-light);
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-content {
+    max-width: 1024px;
+    width: 100%;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .nav-title { font-weight: 500; letter-spacing: -0.01em; }
+  .nav-meta { color: var(--apple-text-tertiary); font-size: 12px; }
+
+  /* ===== Hero ===== */
+  .hero {
+    text-align: center;
+    padding: 88px 22px 56px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  .hero h1 {
+    font-size: 56px;
+    line-height: 1.07143;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    margin-bottom: 8px;
+  }
+  .hero .subtitle {
+    font-size: 28px;
+    line-height: 1.10722;
+    font-weight: 400;
+    letter-spacing: 0.004em;
+    color: var(--apple-text-secondary);
+    margin-bottom: 24px;
+  }
+  .hero .tagline {
+    font-size: 17px;
+    color: var(--apple-text-secondary);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* ===== Main container ===== */
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 22px 88px;
+  }
+
+  /* ===== Tab switcher (input method) ===== */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .tab {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 980px;
+    background: var(--apple-fill-secondary);
+    color: var(--apple-text);
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .tab:hover { background: var(--apple-divider-light); }
+  .tab.active {
+    background: var(--apple-text);
+    color: white;
+  }
+
+  /* ===== Input card ===== */
+  .input-card {
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--apple-divider-light);
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  /* ===== Textarea ===== */
+  .textarea {
+    width: 100%;
+    min-height: 180px;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    padding: 16px 18px;
+    background: var(--apple-fill-secondary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    outline: none;
+    color: var(--apple-text);
+    transition: all 0.2s ease;
+    resize: vertical;
+  }
+  .textarea:focus {
+    background: white;
+    border-color: var(--apple-blue);
+    box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15);
+  }
+  .textarea::placeholder {
+    color: var(--apple-text-tertiary);
+  }
+
+  /* ===== File drop zone ===== */
+  .drop-zone {
+    border: 2px dashed var(--apple-divider);
+    border-radius: var(--radius-md);
+    padding: 56px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--apple-fill-secondary);
+  }
+  .drop-zone:hover {
+    border-color: var(--apple-blue);
+    background: rgba(0, 113, 227, 0.04);
+  }
+  .drop-zone.dragging {
+    border-color: var(--apple-blue);
+    background: rgba(0, 113, 227, 0.08);
+  }
+  .drop-zone-icon {
+    font-size: 40px;
+    color: var(--apple-text-tertiary);
+    margin-bottom: 12px;
+    line-height: 1;
+  }
+  .drop-zone-title {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--apple-text);
+    margin-bottom: 6px;
+  }
+  .drop-zone-subtitle {
+    font-size: 13px;
+    color: var(--apple-text-secondary);
+  }
+  .drop-zone-filename {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--apple-blue);
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+  }
+
+  /* ===== Options row ===== */
+  .options-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .switch-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-size: 15px;
+    color: var(--apple-text);
+  }
+  /* iOS-style toggle switch */
+  .switch {
+    position: relative;
+    width: 51px;
+    height: 31px;
+    background: var(--apple-divider);
+    border-radius: 999px;
+    transition: background 0.25s ease;
+    flex-shrink: 0;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 0.25s ease;
+  }
+  .switch-input { display: none; }
+  .switch-input:checked + .switch {
+    background: var(--apple-green);
+  }
+  .switch-input:checked + .switch::after {
+    transform: translateX(20px);
+  }
+
+  /* ===== Buttons ===== */
+  .btn {
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    padding: 12px 26px;
+    border-radius: 980px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: -0.022em;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--apple-blue); color: white; }
+  .btn-primary:hover { background: var(--apple-blue-hover); }
+  .btn-primary:active { background: var(--apple-blue-pressed); }
+  .btn-primary:disabled {
+    background: var(--apple-divider);
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--apple-blue);
+    border: 1px solid var(--apple-blue);
+  }
+  .btn-secondary:hover { background: var(--apple-blue); color: white; }
+
+  /* ===== Action bar ===== */
+  .action-bar {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 48px;
+  }
+
+  /* ===== Stats cards ===== */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .stat-card {
+    background: var(--apple-surface);
+    border-radius: var(--radius-lg);
+    padding: 28px 24px;
+    text-align: center;
+    border: 1px solid var(--apple-divider-light);
+  }
+  .stat-value {
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    margin-bottom: 6px;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--apple-text-secondary);
+    letter-spacing: -0.01em;
+  }
+
+  /* ===== Results section heading ===== */
+  .section-heading {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  /* ===== Top 10 list ===== */
+  .top-list {
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--apple-divider-light);
+    overflow: hidden;
+  }
+  .top-row {
+    display: grid;
+    grid-template-columns: 48px 1fr 80px 80px;
+    align-items: center;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--apple-divider-light);
+    transition: background 0.15s ease;
+  }
+  .top-row:last-child { border-bottom: none; }
+  .top-row:hover { background: var(--apple-fill-secondary); }
+  .top-rank {
+    font-size: 15px;
+    color: var(--apple-text-tertiary);
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+  }
+  .top-word {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--apple-text);
+    position: relative;
+    overflow: hidden;
+  }
+  .top-bar {
+    /* horizontal bar visualizing percentage, behind the text */
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 32px;
+    background: linear-gradient(90deg, rgba(0, 113, 227, 0.12), rgba(0, 113, 227, 0.04));
+    border-radius: 6px;
+    z-index: 0;
+    transition: width 0.6s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .top-word-text {
+    position: relative;
+    z-index: 1;
+    padding-left: 8px;
+  }
+  .top-count {
+    text-align: right;
+    font-size: 15px;
+    color: var(--apple-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .top-pct {
+    text-align: right;
+    font-size: 13px;
+    color: var(--apple-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .top-header {
+    background: var(--apple-fill-secondary);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--apple-text-secondary);
+    padding: 14px 24px;
+  }
+  .top-header .top-rank,
+  .top-header .top-word,
+  .top-header .top-count,
+  .top-header .top-pct {
+    font-size: 12px;
+    color: var(--apple-text-secondary);
+    font-family: inherit;
+    font-weight: 500;
+  }
+
+  /* ===== Empty state ===== */
+  .empty-state {
+    text-align: center;
+    padding: 80px 22px;
+    color: var(--apple-text-secondary);
+  }
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+  .empty-state h3 {
+    font-size: 21px;
+    font-weight: 500;
+    color: var(--apple-text);
+    margin-bottom: 6px;
+  }
+  .empty-state p { font-size: 15px; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(29, 29, 31, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 980px;
+    font-size: 15px;
+    z-index: 2000;
+    transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ===== Footer ===== */
+  .footer {
+    background: var(--apple-fill-secondary);
+    padding: 32px 22px;
+    text-align: center;
+    border-top: 1px solid var(--apple-divider-light);
+    font-size: 12px;
+    color: var(--apple-text-tertiary);
+    line-height: 1.6;
+  }
+
+  /* ===== Hidden utility ===== */
+  .hidden { display: none !important; }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 734px) {
+    .hero { padding: 56px 22px 40px; }
+    .hero h1 { font-size: 40px; }
+    .hero .subtitle { font-size: 21px; }
+    .stats { grid-template-columns: 1fr; }
+    .top-row { grid-template-columns: 36px 1fr 60px 64px; padding: 16px; }
+    .section-heading { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top navigation -->
+<nav class="nav">
+  <div class="nav-content">
+    <span class="nav-title">Word Frequency Counter</span>
+    <span class="nav-meta">English text analysis</span>
+  </div>
+</nav>
+
+<!-- Hero section -->
+<section class="hero">
+  <h1>Words, counted.</h1>
+  <p class="subtitle">See what your text is really saying.</p>
+  <p class="tagline">Paste any English text or drop in a .txt file. Get instant frequency analysis.</p>
+</section>
+
+<!-- Main content -->
+<div class="container">
+
+  <!-- Input method tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="text" onclick="switchTab('text')">Enter Text</button>
+    <button class="tab" data-tab="file" onclick="switchTab('file')">Upload File</button>
+  </div>
+
+  <!-- Input card -->
+  <div class="input-card">
+
+    <!-- Text input panel -->
+    <div id="textPanel">
+      <textarea
+        class="textarea"
+        id="textInput"
+        placeholder="Paste or type your English text here. The longer the text, the more meaningful the results."></textarea>
+    </div>
+
+    <!-- File input panel (hidden by default) -->
+    <div id="filePanel" class="hidden">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="drop-zone-icon">↑</div>
+        <div class="drop-zone-title">Drop a .txt file here</div>
+        <div class="drop-zone-subtitle">or click to choose a file</div>
+        <div class="drop-zone-filename" id="fileName"></div>
+      </div>
+      <input type="file" id="fileInput" accept=".txt,text/plain" style="display:none;">
+    </div>
+
+    <!-- Stop words toggle -->
+    <div class="options-row">
+      <label class="switch-label">
+        <input type="checkbox" class="switch-input" id="filterStopWords" checked>
+        <span class="switch"></span>
+        <span>Filter common stop words (the, a, is, and, of...)</span>
+      </label>
+    </div>
+
+  </div>
+
+  <!-- Action buttons -->
+  <div class="action-bar">
+    <button class="btn btn-primary" id="analyseBtn" onclick="analyse()">Analyse</button>
+    <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+  </div>
+
+  <!-- Results area (populated by JS) -->
+  <div id="resultsArea"></div>
+
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<!-- Footer -->
+<footer class="footer">
+  All analysis happens in your browser. No text is sent to any server.<br>
+  For Word or PDF files, please save as plain text (.txt) first.
+</footer>
+
+<script>
+  /* ===== Stop words (50 common English words with little analytical value) ===== */
+  const STOP_WORDS = new Set([
+    "the","a","an","and","or","but","is","are","was","were",
+    "be","been","being","have","has","had","do","does","did",
+    "to","of","in","on","at","for","with","by","from","as",
+    "it","this","that","these","those","i","you","he","she",
+    "we","they","my","your","his","her","our","their",
+    "not","no","so","if","then","than","too","very","just",
+    "will","would","can","could","should","may","might"
+  ]);
+
+  /* ===== State ===== */
+  let currentTab = "text";
+  let loadedFileText = "";
+  let loadedFileName = "";
+
+  /* ===== Switch between text input and file upload tabs ===== */
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.tab === tab);
+    });
+    document.getElementById("textPanel").classList.toggle("hidden", tab !== "text");
+    document.getElementById("filePanel").classList.toggle("hidden", tab !== "file");
+  }
+
+  /* ===== File input handling ===== */
+  const fileInput = document.getElementById("fileInput");
+  const dropZone = document.getElementById("dropZone");
+
+  // Handle file selection from the file picker dialog
+  fileInput.addEventListener("change", e => {
+    if (e.target.files.length > 0) readFile(e.target.files[0]);
+  });
+
+  // Allow dragging files over the drop zone (visual feedback)
+  dropZone.addEventListener("dragover", e => {
+    e.preventDefault();
+    dropZone.classList.add("dragging");
+  });
+  dropZone.addEventListener("dragleave", () => {
+    dropZone.classList.remove("dragging");
+  });
+
+  // Handle dropping a file onto the drop zone
+  dropZone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropZone.classList.remove("dragging");
+    if (e.dataTransfer.files.length > 0) readFile(e.dataTransfer.files[0]);
+  });
+
+  /* ===== Read and validate the uploaded file ===== */
+  function readFile(file) {
+    // Only allow .txt files
+    if (!file.name.toLowerCase().endsWith(".txt")) {
+      showToast("Only .txt files are supported");
+      return;
+    }
+    // Use FileReader to read the file content as plain text
+    const reader = new FileReader();
+    reader.onload = e => {
+      loadedFileText = e.target.result;
+      loadedFileName = file.name;
+      document.getElementById("fileName").textContent = "Loaded: " + file.name;
+      showToast("File loaded successfully");
+    };
+    reader.onerror = () => showToast("Could not read the file");
+    reader.readAsText(file, "UTF-8");
+  }
+
+  /* ===== Text cleaning ===== */
+  function cleanText(text) {
+    // Convert to lowercase for case-insensitive matching
+    text = text.toLowerCase();
+    // Replace all punctuation and symbols with spaces using a regex
+    // \p{L} matches any Unicode letter; anything else becomes a separator
+    text = text.replace(/[^a-z\s]/g, " ");
+    // Split on whitespace and remove empty strings
+    const words = text.split(/\s+/).filter(w => w.length > 0);
+    return words;
+  }
+
+  /* ===== Count words and return a Map ===== */
+  function countWords(words, filterStop) {
+    const counter = new Map();
+    for (const w of words) {
+      // Skip stop words if filtering is enabled
+      if (filterStop && STOP_WORDS.has(w)) continue;
+      counter.set(w, (counter.get(w) || 0) + 1);
+    }
+    return counter;
+  }
+
+  /* ===== Main analyse function (triggered by button) ===== */
+  function analyse() {
+    // Get the input text based on which tab is active
+    let rawText = "";
+    if (currentTab === "text") {
+      rawText = document.getElementById("textInput").value;
+    } else {
+      rawText = loadedFileText;
+    }
+
+    // Validate that we have some text
+    if (!rawText || rawText.trim() === "") {
+      showToast(currentTab === "text" ? "Please enter some text" : "Please load a .txt file first");
+      return;
+    }
+
+    // Run the analysis pipeline
+    const allWords = cleanText(rawText);
+
+    if (allWords.length === 0) {
+      showToast("No English words found in the input");
+      return;
+    }
+
+    const filterStop = document.getElementById("filterStopWords").checked;
+    const counter = countWords(allWords, filterStop);
+
+    // Render the results
+    renderResults(allWords, counter);
+
+    // Scroll smoothly to the results section
+    setTimeout(() => {
+      document.getElementById("resultsArea").scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  }
+
+  /* ===== Render stats and top 10 ===== */
+  function renderResults(allWords, counter) {
+    const totalWords = allWords.length;
+    const uniqueWords = counter.size;
+
+    // Calculate average word length from the cleaned word list
+    let totalLength = 0;
+    for (const w of allWords) totalLength += w.length;
+    const avgLength = totalWords > 0 ? (totalLength / totalWords) : 0;
+
+    // Handle the case where filtering removed every word
+    if (counter.size === 0) {
+      document.getElementById("resultsArea").innerHTML = `
+        <h2 class="section-heading">Results</h2>
+        <div class="empty-state">
+          <div class="empty-icon">○</div>
+          <h3>Nothing to show</h3>
+          <p>All words were filtered out as stop words. Try turning off the filter.</p>
+        </div>`;
+      return;
+    }
+
+    // Sort counter entries by count (descending)
+    const sorted = [...counter.entries()].sort((a, b) => b[1] - a[1]);
+    // Take the top 10
+    const top10 = sorted.slice(0, 10);
+    // Find the maximum count for the bar chart scaling
+    const maxCount = top10[0][1];
+
+    // Build the top 10 rows HTML
+    let rowsHtml = `
+      <div class="top-row top-header">
+        <div class="top-rank">Rank</div>
+        <div class="top-word">Word</div>
+        <div class="top-count">Count</div>
+        <div class="top-pct">%</div>
+      </div>`;
+
+    for (let i = 0; i < top10.length; i++) {
+      const [word, count] = top10[i];
+      const pct = (count / totalWords) * 100;
+      // Bar width is relative to the most frequent word
+      const barWidth = (count / maxCount) * 100;
+      rowsHtml += `
+        <div class="top-row">
+          <div class="top-rank">${i + 1}</div>
+          <div class="top-word">
+            <div class="top-bar" style="width: ${barWidth}%;"></div>
+            <span class="top-word-text">${escapeHtml(word)}</span>
+          </div>
+          <div class="top-count">${count}</div>
+          <div class="top-pct">${pct.toFixed(2)}%</div>
+        </div>`;
+    }
+
+    // Insert the complete results section
+    document.getElementById("resultsArea").innerHTML = `
+      <h2 class="section-heading">Results</h2>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-value">${totalWords.toLocaleString()}</div>
+          <div class="stat-label">Total words</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">${uniqueWords.toLocaleString()}</div>
+          <div class="stat-label">Unique words</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">${avgLength.toFixed(2)}</div>
+          <div class="stat-label">Average word length</div>
+        </div>
+      </div>
+
+      <div class="top-list">${rowsHtml}</div>
+    `;
+  }
+
+  /* ===== Escape HTML to keep results rendering safe ===== */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* ===== Clear all inputs and results ===== */
+  function clearAll() {
+    document.getElementById("textInput").value = "";
+    document.getElementById("fileInput").value = "";
+    document.getElementById("fileName").textContent = "";
+    loadedFileText = "";
+    loadedFileName = "";
+    document.getElementById("resultsArea").innerHTML = "";
+    showToast("Cleared");
+  }
+
+  /* ===== Toast notification ===== */
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+</script>
+
+</body>
+</html>
