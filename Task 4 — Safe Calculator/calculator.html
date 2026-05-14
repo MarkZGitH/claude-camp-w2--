@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safe Calculator</title>
+<style>
+  /* ===== Apple.com design system ===== */
+  :root {
+    --apple-bg: #fbfbfd;
+    --apple-surface: #ffffff;
+    --apple-text: #1d1d1f;
+    --apple-text-secondary: #6e6e73;
+    --apple-text-tertiary: #86868b;
+    --apple-divider: #d2d2d7;
+    --apple-divider-light: #e8e8ed;
+    --apple-blue: #0071e3;
+    --apple-blue-hover: #0077ed;
+    --apple-blue-pressed: #006edb;
+    --apple-red: #bf4800;
+    --apple-green: #008009;
+    --apple-fill-secondary: #f5f5f7;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 22px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--apple-bg);
+    color: var(--apple-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.47059;
+    letter-spacing: -0.022em;
+  }
+
+  /* ===== Top navigation ===== */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(251, 251, 253, 0.8);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--apple-divider-light);
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-content {
+    max-width: 1024px;
+    width: 100%;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .nav-title { font-weight: 500; letter-spacing: -0.01em; }
+  .nav-meta { color: var(--apple-text-tertiary); font-size: 12px; }
+
+  /* ===== Hero ===== */
+  .hero {
+    text-align: center;
+    padding: 88px 22px 48px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  .hero h1 {
+    font-size: 56px;
+    line-height: 1.07143;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    margin-bottom: 8px;
+  }
+  .hero .subtitle {
+    font-size: 28px;
+    line-height: 1.10722;
+    font-weight: 400;
+    letter-spacing: 0.004em;
+    color: var(--apple-text-secondary);
+    margin-bottom: 24px;
+  }
+  .hero .tagline {
+    font-size: 17px;
+    color: var(--apple-text-secondary);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* ===== Main container ===== */
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 22px 88px;
+  }
+
+  /* ===== Usage hint card (visible on first load) ===== */
+  .hint-card {
+    background: var(--apple-surface);
+    border: 1px solid var(--apple-divider-light);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    color: var(--apple-text-secondary);
+    position: relative;
+  }
+  .hint-card strong {
+    color: var(--apple-text);
+    font-weight: 500;
+  }
+  .hint-card code {
+    background: var(--apple-fill-secondary);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 13px;
+    color: var(--apple-text);
+  }
+  .hint-card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--apple-text);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  /* Each hint row is one tip on its own line for cleaner scanning */
+  .hint-row {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 4px 0;
+    line-height: 1.5;
+  }
+  .hint-row + .hint-row {
+    border-top: 1px solid var(--apple-divider-light);
+    padding-top: 10px;
+    margin-top: 6px;
+  }
+  .hint-bullet {
+    flex-shrink: 0;
+    color: var(--apple-text-tertiary);
+    font-size: 13px;
+    width: 14px;
+  }
+
+  /* ===== Display (large result area, calculator-style) ===== */
+  .display {
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--apple-divider-light);
+    padding: 36px 28px;
+    margin-bottom: 16px;
+    text-align: right;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    transition: all 0.3s ease;
+  }
+  .display.error {
+    border-color: rgba(191, 72, 0, 0.3);
+    background: rgba(191, 72, 0, 0.02);
+  }
+  .display-expression {
+    font-size: 18px;
+    color: var(--apple-text-tertiary);
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    margin-bottom: 8px;
+    min-height: 22px;
+    word-wrap: break-word;
+    word-break: break-all;
+  }
+  .display-result {
+    font-size: 56px;
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--apple-text);
+    font-variant-numeric: tabular-nums;
+    word-wrap: break-word;
+    word-break: break-all;
+  }
+  .display-result.error {
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--apple-red);
+    letter-spacing: -0.01em;
+  }
+  .display-ans-tag {
+    display: inline-block;
+    font-size: 11px;
+    background: rgba(0, 113, 227, 0.1);
+    color: var(--apple-blue);
+    padding: 3px 10px;
+    border-radius: 980px;
+    margin-top: 12px;
+    align-self: flex-end;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+  }
+
+  /* ===== Input row ===== */
+  .input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .input-expression {
+    flex: 1;
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 22px;
+    padding: 16px 22px;
+    background: var(--apple-surface);
+    border: 1px solid var(--apple-divider);
+    border-radius: var(--radius-md);
+    outline: none;
+    color: var(--apple-text);
+    transition: all 0.2s ease;
+  }
+  .input-expression:focus {
+    border-color: var(--apple-blue);
+    box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15);
+  }
+  .input-expression::placeholder {
+    color: var(--apple-text-tertiary);
+    font-family: inherit;
+  }
+
+  /* ===== Buttons ===== */
+  .btn {
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    padding: 12px 24px;
+    border-radius: 980px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: -0.022em;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--apple-blue); color: white; }
+  .btn-primary:hover { background: var(--apple-blue-hover); }
+  .btn-primary:active { background: var(--apple-blue-pressed); }
+  .btn-equal {
+    font-size: 22px;
+    font-weight: 500;
+    padding: 16px 28px;
+  }
+  .btn-secondary {
+    background: var(--apple-fill-secondary);
+    color: var(--apple-text);
+  }
+  .btn-secondary:hover { background: var(--apple-divider-light); }
+
+  /* ===== Quick-tap operator keys (mobile-friendly) ===== */
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+  .key {
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 18px;
+    padding: 14px 0;
+    background: var(--apple-surface);
+    border: 1px solid var(--apple-divider-light);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    color: var(--apple-text);
+    transition: all 0.15s ease;
+    font-weight: 500;
+  }
+  .key:hover {
+    background: var(--apple-fill-secondary);
+    border-color: var(--apple-divider);
+  }
+  .key:active {
+    transform: scale(0.96);
+    background: var(--apple-divider-light);
+  }
+  .key.op {
+    color: var(--apple-blue);
+  }
+  .key.ans {
+    background: rgba(0, 113, 227, 0.08);
+    color: var(--apple-blue);
+    border-color: rgba(0, 113, 227, 0.2);
+    font-size: 14px;
+  }
+
+  /* ===== History section ===== */
+  .history-section {
+    margin-top: 8px;
+  }
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .history-title {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .btn-text {
+    background: transparent;
+    color: var(--apple-blue);
+    font-size: 14px;
+    padding: 6px 12px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border-radius: 6px;
+  }
+  .btn-text:hover {
+    background: rgba(0, 113, 227, 0.08);
+  }
+  .history-list {
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--apple-divider-light);
+    overflow: hidden;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--apple-divider-light);
+    transition: background 0.15s ease;
+    cursor: pointer;
+    gap: 12px;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-item:hover {
+    background: var(--apple-fill-secondary);
+  }
+  .history-expr {
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 15px;
+    color: var(--apple-text-secondary);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .history-result {
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 15px;
+    color: var(--apple-text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 48px 22px;
+    color: var(--apple-text-secondary);
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--apple-divider-light);
+  }
+  .empty-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    opacity: 0.25;
+  }
+  .empty-state h3 {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--apple-text);
+    margin-bottom: 4px;
+  }
+  .empty-state p { font-size: 13px; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(29, 29, 31, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 980px;
+    font-size: 15px;
+    z-index: 2000;
+    transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== Footer ===== */
+  .footer {
+    background: var(--apple-fill-secondary);
+    padding: 32px 22px;
+    text-align: center;
+    border-top: 1px solid var(--apple-divider-light);
+    font-size: 12px;
+    color: var(--apple-text-tertiary);
+    line-height: 1.6;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 734px) {
+    .hero { padding: 56px 22px 36px; }
+    .hero h1 { font-size: 40px; }
+    .hero .subtitle { font-size: 21px; }
+    .display { padding: 28px 22px; min-height: 120px; }
+    .display-result { font-size: 44px; }
+    .input-row { flex-direction: column; }
+    .keypad { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .key { font-size: 16px; padding: 12px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top navigation -->
+<nav class="nav">
+  <div class="nav-content">
+    <span class="nav-title">Safe Calculator</span>
+    <span class="nav-meta">Never crashes</span>
+  </div>
+</nav>
+
+<!-- Hero section -->
+<section class="hero">
+  <h1>Just type. Get answers.</h1>
+  <p class="subtitle">No buttons. No fuss. No crashes.</p>
+  <p class="tagline">Write expressions like a person. Press equals like a pro.</p>
+</section>
+
+<!-- Main content -->
+<div class="container">
+
+  <!-- Usage hint card -->
+  <div class="hint-card">
+    <div class="hint-card-title">How to use</div>
+    <div class="hint-row">
+      <span class="hint-bullet">1</span>
+      <span>Type expressions like <code>12 + 5</code> or <code>100 / 7</code></span>
+    </div>
+    <div class="hint-row">
+      <span class="hint-bullet">2</span>
+      <span>Operators: <code>+</code> <code>-</code> <code>*</code> <code>/</code> &nbsp;(also <code>×</code> <code>÷</code> <code>x</code>)</span>
+    </div>
+    <div class="hint-row">
+      <span class="hint-bullet">3</span>
+      <span>Use <strong>ans</strong> for the last result, e.g. <code>ans * 1.1</code></span>
+    </div>
+  </div>
+
+  <!-- Result display -->
+  <div class="display" id="display">
+    <div class="display-expression" id="displayExpression">Ready when you are.</div>
+    <div class="display-result" id="displayResult">0</div>
+  </div>
+
+  <!-- Input row -->
+  <div class="input-row">
+    <input
+      type="text"
+      class="input-expression"
+      id="exprInput"
+      placeholder="e.g. 12 + 5"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false">
+    <button class="btn btn-primary btn-equal" onclick="evaluate()">=</button>
+  </div>
+
+  <!-- Quick-tap operator keys -->
+  <div class="keypad">
+    <button class="key op" onclick="insertSymbol('+')">+</button>
+    <button class="key op" onclick="insertSymbol('-')">−</button>
+    <button class="key op" onclick="insertSymbol('×')">×</button>
+    <button class="key op" onclick="insertSymbol('÷')">÷</button>
+    <button class="key ans" onclick="insertSymbol('ans')">ans</button>
+  </div>
+
+  <!-- History section -->
+  <div class="history-section">
+    <div class="history-header">
+      <h2 class="history-title">History</h2>
+      <button class="btn-text" id="clearBtn" onclick="clearHistory()" style="display:none;">Clear history</button>
+    </div>
+    <div id="historyContainer"></div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Footer -->
+<footer class="footer">
+  All calculations happen in your browser. History is kept for this session only.<br>
+  Press <code style="background:rgba(255,255,255,0.5);padding:1px 6px;border-radius:4px;">Enter</code> to calculate at any time.
+</footer>
+
+<script>
+  /* ===== Constants ===== */
+  // Map every supported operator alias to a canonical symbol
+  const OPERATOR_ALIASES = {
+    "+": "+",
+    "-": "-",
+    "−": "-",  // Unicode minus sign (from our keypad button)
+    "*": "*",
+    "x": "*",
+    "×": "*",
+    "/": "/",
+    "÷": "/"
+  };
+
+  /* ===== State ===== */
+  let history = [];
+  let lastAnswer = null;
+
+  /* ===== Result formatting ===== */
+  // Format a numeric value for friendly display
+  function formatResult(value) {
+    // Show integers without decimals (8 + 3 -> "11", not "11.0")
+    if (Number.isInteger(value)) {
+      return value.toLocaleString("en-US");
+    }
+    // For floats, limit to 6 decimal places and strip trailing zeros
+    let text = value.toLocaleString("en-US", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 6
+    });
+    return text;
+  }
+
+  /* ===== Expression parsing ===== */
+  // Parse a user input string into [left, operator, right]
+  // Throws an Error with a friendly message on any problem
+  function parseExpression(line) {
+    // Split the input by whitespace
+    const parts = line.trim().split(/\s+/);
+
+    if (parts.length !== 3) {
+      throw new Error("Incomplete expression. Try: 5 + 3");
+    }
+
+    const [leftStr, opStr, rightStr] = parts;
+
+    // Resolve 'ans' or convert to a number
+    const left = resolveOperand(leftStr);
+    const right = resolveOperand(rightStr);
+
+    // Look up the operator in the alias table (case-insensitive for 'x')
+    const opKey = opStr.toLowerCase();
+    if (!(opKey in OPERATOR_ALIASES)) {
+      throw new Error(`Unsupported operator '${opStr}'. Try + - * /`);
+    }
+    const operator = OPERATOR_ALIASES[opKey];
+
+    return [left, operator, right];
+  }
+
+  // Resolve a single operand: either 'ans' or a numeric string
+  function resolveOperand(str) {
+    if (str.toLowerCase() === "ans") {
+      if (lastAnswer === null) {
+        throw new Error("No previous result yet. Run a calculation first.");
+      }
+      return lastAnswer;
+    }
+    // Convert to number, reject NaN and non-numeric input
+    const num = Number(str);
+    if (Number.isNaN(num) || str === "") {
+      throw new Error(`Invalid number '${str}'`);
+    }
+    return num;
+  }
+
+  /* ===== Core calculation with divide-by-zero protection ===== */
+  function calculate(left, operator, right) {
+    switch (operator) {
+      case "+": return left + right;
+      case "-": return left - right;
+      case "*": return left * right;
+      case "/":
+        if (right === 0) {
+          throw new Error("Cannot divide by zero");
+        }
+        return left / right;
+      default:
+        throw new Error("Unknown operator");
+    }
+  }
+
+  /* ===== Display helpers ===== */
+  // Show a successful result on the main display
+  function showResult(expression, result, usedAns) {
+    const display = document.getElementById("display");
+    display.classList.remove("error");
+
+    document.getElementById("displayExpression").textContent = expression;
+    const resultEl = document.getElementById("displayResult");
+    resultEl.classList.remove("error");
+    resultEl.textContent = formatResult(result);
+
+    // If 'ans' was used in the expression, add a small tag below the result
+    // (only if there isn't already one)
+    const existingTag = display.querySelector(".display-ans-tag");
+    if (existingTag) existingTag.remove();
+    if (usedAns) {
+      const tag = document.createElement("div");
+      tag.className = "display-ans-tag";
+      tag.textContent = "Used ans";
+      display.appendChild(tag);
+    }
+  }
+
+  // Show an error on the main display in red
+  function showError(expression, message) {
+    const display = document.getElementById("display");
+    display.classList.add("error");
+
+    document.getElementById("displayExpression").textContent = expression;
+    const resultEl = document.getElementById("displayResult");
+    resultEl.classList.add("error");
+    resultEl.textContent = message;
+
+    // Remove any leftover "Used ans" tag from a previous result
+    const existingTag = display.querySelector(".display-ans-tag");
+    if (existingTag) existingTag.remove();
+  }
+
+  /* ===== Main evaluate function (triggered by = button or Enter key) ===== */
+  function evaluate() {
+    const input = document.getElementById("exprInput");
+    const line = input.value.trim();
+
+    // Empty input: silently ignore
+    if (line === "") {
+      input.focus();
+      return;
+    }
+
+    // Wrap the whole pipeline in try/catch — this is the "safe" part of the calculator
+    try {
+      const [left, operator, right] = parseExpression(line);
+      const result = calculate(left, operator, right);
+
+      // Check if the user referenced 'ans' anywhere in the input
+      const usedAns = /\bans\b/i.test(line);
+
+      // Update the display
+      showResult(line, result, usedAns);
+
+      // Save for next 'ans' reference
+      lastAnswer = result;
+
+      // Add to history (newest at the top)
+      history.unshift({
+        expression: line,
+        result: formatResult(result)
+      });
+      renderHistory();
+
+      // Clear input for the next calculation
+      input.value = "";
+      input.focus();
+
+    } catch (e) {
+      // Show the friendly error message on the display
+      showError(line, e.message);
+      // Keep the input value so the user can edit and retry
+      input.focus();
+      input.select();
+    }
+  }
+
+  /* ===== Insert a symbol into the input box at the cursor position ===== */
+  function insertSymbol(sym) {
+    const input = document.getElementById("exprInput");
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const before = input.value.substring(0, start);
+    const after = input.value.substring(end);
+
+    // For operators, add spaces around them so users don't need to type them
+    // For 'ans', surround with spaces too if it's not at a natural break
+    let toInsert = sym;
+    if (["+", "-", "−", "×", "÷"].includes(sym)) {
+      // Add a leading space if the previous char isn't already a space
+      const lead = (before.length > 0 && !before.endsWith(" ")) ? " " : "";
+      toInsert = lead + sym + " ";
+    } else if (sym === "ans") {
+      const lead = (before.length > 0 && !before.endsWith(" ")) ? " " : "";
+      const trail = (after.length > 0 && !after.startsWith(" ")) ? " " : "";
+      toInsert = lead + "ans" + trail;
+    }
+
+    input.value = before + toInsert + after;
+    // Move cursor to right after the inserted text
+    const newPos = start + toInsert.length;
+    input.setSelectionRange(newPos, newPos);
+    input.focus();
+  }
+
+  /* ===== History rendering ===== */
+  function renderHistory() {
+    const container = document.getElementById("historyContainer");
+    const clearBtn = document.getElementById("clearBtn");
+
+    if (history.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">○</div>
+          <h3>No calculations yet</h3>
+          <p>Your history will appear here.</p>
+        </div>`;
+      clearBtn.style.display = "none";
+      return;
+    }
+
+    clearBtn.style.display = "block";
+
+    // Build rows; clicking a row puts its expression back into the input
+    const rows = history.map((item, idx) => `
+      <div class="history-item" onclick="recallExpression(${idx})">
+        <span class="history-expr">${escapeHtml(item.expression)} =</span>
+        <span class="history-result">${escapeHtml(item.result)}</span>
+      </div>
+    `).join("");
+
+    container.innerHTML = `<div class="history-list">${rows}</div>`;
+  }
+
+  /* ===== Click history row to recall the expression ===== */
+  function recallExpression(idx) {
+    const input = document.getElementById("exprInput");
+    input.value = history[idx].expression;
+    input.focus();
+    // Place the cursor at the end so the user can immediately tweak
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  /* ===== Clear history ===== */
+  function clearHistory() {
+    if (history.length === 0) return;
+    history = [];
+    renderHistory();
+    showToast("History cleared");
+  }
+
+  /* ===== HTML escape helper ===== */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* ===== Toast notification ===== */
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  /* ===== Keyboard: Enter triggers calculation ===== */
+  document.getElementById("exprInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      evaluate();
+    }
+  });
+
+  /* ===== Initialize ===== */
+  renderHistory();
+  document.getElementById("exprInput").focus();
+</script>
+
+</body>
+</html>
