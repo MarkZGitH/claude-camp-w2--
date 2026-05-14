@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do List</title>
+<style>
+  /* ===== Apple.com design system ===== */
+  :root {
+    --apple-bg: #fbfbfd;
+    --apple-surface: #ffffff;
+    --apple-text: #1d1d1f;
+    --apple-text-secondary: #6e6e73;
+    --apple-text-tertiary: #86868b;
+    --apple-divider: #d2d2d7;
+    --apple-divider-light: #e8e8ed;
+    --apple-blue: #0071e3;
+    --apple-blue-hover: #0077ed;
+    --apple-blue-pressed: #006edb;
+    --apple-red: #bf4800;
+    --apple-orange: #b25000;
+    --apple-green: #008009;
+    --apple-fill-secondary: #f5f5f7;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 22px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--apple-bg);
+    color: var(--apple-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.47059;
+    letter-spacing: -0.022em;
+  }
+
+  /* ===== Top navigation ===== */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(251, 251, 253, 0.8);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--apple-divider-light);
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-content {
+    max-width: 1024px;
+    width: 100%;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .nav-title { font-weight: 500; letter-spacing: -0.01em; }
+  .nav-meta { color: var(--apple-text-tertiary); font-size: 12px; }
+
+  /* ===== Hero ===== */
+  .hero {
+    text-align: center;
+    padding: 88px 22px 56px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  .hero h1 {
+    font-size: 56px;
+    line-height: 1.07143;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    margin-bottom: 8px;
+  }
+  .hero .subtitle {
+    font-size: 28px;
+    line-height: 1.10722;
+    font-weight: 400;
+    letter-spacing: 0.004em;
+    color: var(--apple-text-secondary);
+    margin-bottom: 24px;
+  }
+  .hero .tagline {
+    font-size: 17px;
+    color: var(--apple-text-secondary);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* ===== Container ===== */
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 22px 88px;
+  }
+
+  /* ===== Stats cards ===== */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--apple-surface);
+    border-radius: var(--radius-lg);
+    padding: 24px 20px;
+    text-align: center;
+    border: 1px solid var(--apple-divider-light);
+  }
+  .stat-value {
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    margin-bottom: 4px;
+  }
+  .stat-value.overdue { color: var(--apple-red); }
+  .stat-value.done { color: var(--apple-green); }
+  .stat-label {
+    font-size: 12px;
+    color: var(--apple-text-secondary);
+    letter-spacing: -0.01em;
+  }
+
+  /* ===== Add form ===== */
+  .add-card {
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--apple-divider-light);
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+  .add-row-main {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .input-text {
+    flex: 1;
+    font-family: inherit;
+    font-size: 17px;
+    padding: 14px 18px;
+    background: var(--apple-fill-secondary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    outline: none;
+    color: var(--apple-text);
+    transition: all 0.2s ease;
+  }
+  .input-text:focus {
+    background: white;
+    border-color: var(--apple-blue);
+    box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15);
+  }
+  .input-text::placeholder { color: var(--apple-text-tertiary); }
+
+  .add-row-options {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .option-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--apple-text-secondary);
+  }
+  .select-mini {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 7px 12px;
+    background: var(--apple-fill-secondary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    outline: none;
+    color: var(--apple-text);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .select-mini:focus {
+    background: white;
+    border-color: var(--apple-blue);
+  }
+  .input-date {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 12px;
+    background: var(--apple-fill-secondary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    outline: none;
+    color: var(--apple-text);
+    transition: all 0.2s ease;
+  }
+  .input-date:focus {
+    background: white;
+    border-color: var(--apple-blue);
+  }
+
+  /* ===== Buttons ===== */
+  .btn {
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    padding: 14px 26px;
+    border-radius: 980px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: -0.022em;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--apple-blue); color: white; }
+  .btn-primary:hover { background: var(--apple-blue-hover); }
+  .btn-primary:active { background: var(--apple-blue-pressed); }
+
+  /* ===== Filter tabs ===== */
+  .filters {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .filter-tab {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 980px;
+    background: var(--apple-fill-secondary);
+    color: var(--apple-text);
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .filter-tab:hover { background: var(--apple-divider-light); }
+  .filter-tab.active {
+    background: var(--apple-text);
+    color: white;
+  }
+  .filter-tab .count {
+    margin-left: 6px;
+    opacity: 0.6;
+    font-size: 12px;
+  }
+
+  /* ===== To-do list ===== */
+  .todo-list {
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--apple-divider-light);
+    overflow: hidden;
+  }
+  .todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--apple-divider-light);
+    transition: background 0.15s ease;
+  }
+  .todo-item:last-child { border-bottom: none; }
+  .todo-item:hover { background: var(--apple-fill-secondary); }
+
+  /* Custom checkbox (Apple-style circular) */
+  .check {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--apple-divider);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .check:hover {
+    border-color: var(--apple-blue);
+    background: rgba(0, 113, 227, 0.05);
+  }
+  .check.checked {
+    background: var(--apple-blue);
+    border-color: var(--apple-blue);
+  }
+  .check.checked::after {
+    content: "";
+    width: 6px;
+    height: 11px;
+    border-right: 2px solid white;
+    border-bottom: 2px solid white;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+
+  .todo-body { flex: 1; min-width: 0; }
+  .todo-content {
+    font-size: 16px;
+    color: var(--apple-text);
+    line-height: 1.4;
+    word-wrap: break-word;
+  }
+  .todo-content.done {
+    text-decoration: line-through;
+    color: var(--apple-text-tertiary);
+  }
+  .todo-meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 9px;
+    border-radius: 980px;
+    letter-spacing: -0.005em;
+  }
+  .tag-high { background: rgba(191, 72, 0, 0.12); color: var(--apple-red); }
+  .tag-medium { background: rgba(178, 80, 0, 0.1); color: var(--apple-orange); }
+  .tag-low { background: rgba(110, 110, 115, 0.12); color: var(--apple-text-secondary); }
+  .tag-overdue {
+    background: var(--apple-red);
+    color: white;
+  }
+  .tag-due {
+    background: var(--apple-fill-secondary);
+    color: var(--apple-text-secondary);
+  }
+  .tag-done {
+    background: rgba(0, 128, 9, 0.1);
+    color: var(--apple-green);
+  }
+
+  .delete-btn {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: var(--apple-text-tertiary);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    opacity: 0;
+  }
+  .todo-item:hover .delete-btn { opacity: 1; }
+  .delete-btn:hover {
+    color: var(--apple-red);
+    background: rgba(191, 72, 0, 0.08);
+  }
+
+  /* ===== Empty state ===== */
+  .empty-state {
+    text-align: center;
+    padding: 64px 22px;
+    color: var(--apple-text-secondary);
+  }
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.3;
+  }
+  .empty-state h3 {
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--apple-text);
+    margin-bottom: 4px;
+  }
+  .empty-state p { font-size: 14px; }
+
+  /* ===== Modal (delete confirmation) ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .modal-backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal {
+    background: var(--apple-surface);
+    border-radius: var(--radius-xl);
+    width: 100%;
+    max-width: 420px;
+    transform: scale(0.96) translateY(8px);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    margin: 22px;
+    padding: 28px;
+  }
+  .modal-backdrop.show .modal { transform: scale(1) translateY(0); }
+  .modal-title {
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .modal-body {
+    font-size: 14px;
+    color: var(--apple-text-secondary);
+    margin-bottom: 20px;
+  }
+  .modal-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .btn-small {
+    font-size: 14px;
+    padding: 10px 18px;
+  }
+  .btn-secondary {
+    background: var(--apple-fill-secondary);
+    color: var(--apple-text);
+  }
+  .btn-secondary:hover { background: var(--apple-divider-light); }
+  .btn-danger {
+    background: var(--apple-red);
+    color: white;
+  }
+  .btn-danger:hover { opacity: 0.9; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(29, 29, 31, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 980px;
+    font-size: 15px;
+    z-index: 2000;
+    transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== Footer ===== */
+  .footer {
+    background: var(--apple-fill-secondary);
+    padding: 32px 22px;
+    text-align: center;
+    border-top: 1px solid var(--apple-divider-light);
+    font-size: 12px;
+    color: var(--apple-text-tertiary);
+    line-height: 1.6;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 734px) {
+    .hero { padding: 56px 22px 40px; }
+    .hero h1 { font-size: 40px; }
+    .hero .subtitle { font-size: 21px; }
+    .stats { grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .stat-card { padding: 18px 12px; }
+    .stat-value { font-size: 28px; }
+    .add-row-main { flex-direction: column; }
+    .delete-btn { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top navigation -->
+<nav class="nav">
+  <div class="nav-content">
+    <span class="nav-title">To-Do List</span>
+    <span class="nav-meta">Stay on top of it</span>
+  </div>
+</nav>
+
+<!-- Hero section -->
+<section class="hero">
+  <h1>Today, sorted.</h1>
+  <p class="subtitle">Your tasks. Beautifully simple.</p>
+  <p class="tagline">Add what matters. Prioritise. Get it done.</p>
+</section>
+
+<!-- Main content -->
+<div class="container">
+
+  <!-- Stats cards -->
+  <div class="stats" id="stats"></div>
+
+  <!-- Add card -->
+  <div class="add-card">
+    <div class="add-row-main">
+      <input type="text" class="input-text" id="contentInput" placeholder="What needs to be done?" onkeydown="if(event.key==='Enter')addTodo()">
+      <button class="btn btn-primary" onclick="addTodo()">Add</button>
+    </div>
+    <div class="add-row-options">
+      <div class="option-group">
+        <span>Priority:</span>
+        <select class="select-mini" id="priorityInput">
+          <option value="High">High</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <span>Due:</span>
+        <input type="date" class="input-date" id="dueDateInput">
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter tabs -->
+  <div class="filters" id="filters"></div>
+
+  <!-- To-do list -->
+  <div id="listContainer"></div>
+
+</div>
+
+<!-- Delete confirmation modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModalOnBackdrop(event)">
+  <div class="modal">
+    <div class="modal-title">Delete this to-do?</div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-small btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-small btn-danger" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Footer -->
+<footer class="footer">
+  Data is stored locally in your browser. Nothing is sent to any server.<br>
+  Your to-dos persist across browser sessions.
+</footer>
+
+<script>
+  /* ===== Constants ===== */
+  const STORAGE_KEY = "todo_list_data";
+  const PRIORITY_WEIGHT = { "High": 1, "Medium": 2, "Low": 3 };
+
+  /* ===== State ===== */
+  let todos = [];
+  let currentFilter = "pending";
+  let pendingDeleteId = null;
+
+  /* ===== Data persistence (localStorage with safe error handling) ===== */
+  function loadTodos() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      // Sanity check: must be an array
+      if (Array.isArray(parsed)) {
+        todos = parsed;
+      } else {
+        showToast("Data was malformed; starting fresh");
+      }
+    } catch (e) {
+      // Corrupted JSON: start with empty list, don't crash
+      console.error("Failed to load:", e);
+      showToast("Saved data could not be read; starting fresh");
+    }
+  }
+
+  function saveTodos() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    } catch (e) {
+      showToast("Could not save data");
+    }
+  }
+
+  /* ===== ID generation (largest + 1, never reuse) ===== */
+  function generateNextId() {
+    if (todos.length === 0) return 1;
+    let max = 0;
+    for (const t of todos) if (t.id > max) max = t.id;
+    return max + 1;
+  }
+
+  /* ===== Date helpers ===== */
+  function todayStr() {
+    const d = new Date();
+    // Build YYYY-MM-DD in local time (not UTC) so "today" matches the user's day
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  function nowStr() {
+    const d = new Date();
+    return d.toLocaleString();
+  }
+  function isOverdue(t) {
+    return t.status === "Pending" && t.due_date && t.due_date < todayStr();
+  }
+
+  /* ===== Add a new to-do ===== */
+  function addTodo() {
+    const content = document.getElementById("contentInput").value.trim();
+    if (content === "") {
+      showToast("Please enter a to-do");
+      return;
+    }
+    const priority = document.getElementById("priorityInput").value;
+    const dueDate = document.getElementById("dueDateInput").value;
+
+    const newTodo = {
+      id: generateNextId(),
+      content: content,
+      priority: priority,
+      due_date: dueDate || "",
+      status: "Pending",
+      created_at: nowStr(),
+      completed_at: ""
+    };
+
+    todos.push(newTodo);
+    saveTodos();
+
+    // Reset the form fields for the next entry
+    document.getElementById("contentInput").value = "";
+    document.getElementById("priorityInput").value = "Medium";
+    document.getElementById("dueDateInput").value = "";
+    document.getElementById("contentInput").focus();
+
+    renderAll();
+    showToast(`Added "${content.length > 30 ? content.substring(0, 30) + "..." : content}"`);
+  }
+
+  /* ===== Toggle status between Pending and Done ===== */
+  function toggleStatus(id) {
+    const todo = todos.find(t => t.id === id);
+    if (!todo) return;
+    if (todo.status === "Pending") {
+      todo.status = "Done";
+      todo.completed_at = nowStr();
+    } else {
+      todo.status = "Pending";
+      todo.completed_at = "";
+    }
+    saveTodos();
+    renderAll();
+  }
+
+  /* ===== Delete confirmation flow ===== */
+  function askDelete(id) {
+    const todo = todos.find(t => t.id === id);
+    if (!todo) return;
+    pendingDeleteId = id;
+    document.getElementById("modalBody").textContent = `"${todo.content}" will be permanently deleted. This cannot be undone.`;
+    document.getElementById("modalBackdrop").classList.add("show");
+  }
+
+  function confirmDelete() {
+    if (pendingDeleteId === null) return;
+    todos = todos.filter(t => t.id !== pendingDeleteId);
+    saveTodos();
+    pendingDeleteId = null;
+    closeModal();
+    renderAll();
+    showToast("Deleted");
+  }
+
+  function closeModal() {
+    document.getElementById("modalBackdrop").classList.remove("show");
+    pendingDeleteId = null;
+  }
+  function closeModalOnBackdrop(e) {
+    if (e.target.id === "modalBackdrop") closeModal();
+  }
+  // Wire up the confirm button once after DOM is ready
+  document.getElementById("confirmDeleteBtn").addEventListener("click", confirmDelete);
+  // ESC key closes the modal
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeModal();
+  });
+
+  /* ===== Filter switching ===== */
+  function setFilter(f) {
+    currentFilter = f;
+    renderAll();
+  }
+
+  /* ===== Sort: priority first, then due date ===== */
+  function sortTodos(list) {
+    return [...list].sort((a, b) => {
+      const pa = PRIORITY_WEIGHT[a.priority] || 99;
+      const pb = PRIORITY_WEIGHT[b.priority] || 99;
+      if (pa !== pb) return pa - pb;
+      // Within the same priority, items with a due date come before those without
+      const da = a.due_date || "9999-99-99";
+      const db = b.due_date || "9999-99-99";
+      return da.localeCompare(db);
+    });
+  }
+
+  /* ===== Render stats cards ===== */
+  function renderStats() {
+    const pending = todos.filter(t => t.status === "Pending").length;
+    const done = todos.filter(t => t.status === "Done").length;
+    const overdue = todos.filter(t => isOverdue(t)).length;
+    document.getElementById("stats").innerHTML = `
+      <div class="stat-card"><div class="stat-value">${pending}</div><div class="stat-label">Pending</div></div>
+      <div class="stat-card"><div class="stat-value overdue">${overdue}</div><div class="stat-label">Overdue</div></div>
+      <div class="stat-card"><div class="stat-value done">${done}</div><div class="stat-label">Done</div></div>
+    `;
+  }
+
+  /* ===== Render filter tabs (with live counts) ===== */
+  function renderFilters() {
+    const pending = todos.filter(t => t.status === "Pending").length;
+    const done = todos.filter(t => t.status === "Done").length;
+    const all = todos.length;
+    const tabs = [
+      { key: "pending", label: "Pending", count: pending },
+      { key: "done", label: "Done", count: done },
+      { key: "all", label: "All", count: all }
+    ];
+    document.getElementById("filters").innerHTML = tabs.map(t => `
+      <button class="filter-tab ${currentFilter === t.key ? "active" : ""}" onclick="setFilter('${t.key}')">
+        ${t.label}<span class="count">${t.count}</span>
+      </button>
+    `).join("");
+  }
+
+  /* ===== Render the to-do list itself ===== */
+  function renderList() {
+    const container = document.getElementById("listContainer");
+
+    // Filter according to the active tab
+    let filtered;
+    if (currentFilter === "pending") filtered = todos.filter(t => t.status === "Pending");
+    else if (currentFilter === "done") filtered = todos.filter(t => t.status === "Done");
+    else filtered = todos;
+
+    // Empty state for first-time users
+    if (todos.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">○</div>
+          <h3>Nothing here yet</h3>
+          <p>Add your first to-do using the box above.</p>
+        </div>`;
+      return;
+    }
+
+    // Empty state for the current filter
+    if (filtered.length === 0) {
+      let msg = "";
+      if (currentFilter === "pending") msg = "You're all caught up. 🎉";
+      else if (currentFilter === "done") msg = "Nothing completed yet.";
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">○</div>
+          <h3>${msg}</h3>
+        </div>`;
+      return;
+    }
+
+    // Sort and build rows
+    const sorted = sortTodos(filtered);
+    const rows = sorted.map(t => {
+      const isDone = t.status === "Done";
+      const overdue = isOverdue(t);
+      const priorityClass = "tag-" + t.priority.toLowerCase();
+
+      // Build the meta tags: priority + due date + status
+      const tags = [];
+      if (!isDone) {
+        tags.push(`<span class="tag ${priorityClass}">${t.priority}</span>`);
+        if (t.due_date) {
+          if (overdue) {
+            tags.push(`<span class="tag tag-overdue">Overdue · ${t.due_date}</span>`);
+          } else {
+            tags.push(`<span class="tag tag-due">Due ${t.due_date}</span>`);
+          }
+        }
+      } else {
+        tags.push(`<span class="tag tag-done">Done</span>`);
+        if (t.completed_at) {
+          tags.push(`<span class="tag tag-due">${escapeHtml(t.completed_at)}</span>`);
+        }
+      }
+
+      return `
+        <div class="todo-item">
+          <div class="check ${isDone ? "checked" : ""}" onclick="toggleStatus(${t.id})"></div>
+          <div class="todo-body">
+            <div class="todo-content ${isDone ? "done" : ""}">${escapeHtml(t.content)}</div>
+            <div class="todo-meta">${tags.join("")}</div>
+          </div>
+          <button class="delete-btn" onclick="askDelete(${t.id})" title="Delete">✕</button>
+        </div>`;
+    }).join("");
+
+    container.innerHTML = `<div class="todo-list">${rows}</div>`;
+  }
+
+  /* ===== HTML escape helper ===== */
+  function escapeHtml(str) {
+    if (str == null) return "";
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* ===== Toast notification ===== */
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  /* ===== Render everything ===== */
+  function renderAll() {
+    renderStats();
+    renderFilters();
+    renderList();
+  }
+
+  /* ===== Initialize on page load ===== */
+  loadTodos();
+  renderAll();
+  // Focus the input box so users can start typing immediately
+  document.getElementById("contentInput").focus();
+</script>
+
+</body>
+</html>
